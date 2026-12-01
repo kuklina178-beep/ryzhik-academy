@@ -290,13 +290,15 @@ img { display: block; max-width: 100%; }
 .mins button { background: rgba(var(--shadow-rgb), .06); border-radius: 18px; padding: 14px; font-family: var(--display); font-weight: 800; font-size: 19px; }
 .mins button.on { background: linear-gradient(155deg, var(--violet), var(--violet-deep)); color: #fff; }
 .mins .wide { grid-column: 1 / -1; }
-.lock { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 24px;
+.lock { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: 14px; padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px 24px;
   background: radial-gradient(circle at 50% 30%, rgba(142,108,255,.25), transparent 60%), linear-gradient(180deg, var(--bg-a), var(--bg-b)); }
 .lock .owl { width: 180px; height: 180px; border-radius: 50%; box-shadow: var(--sh-m); }
 .lock .zz { font-family: var(--display); font-weight: 800; color: var(--violet); font-size: 28px; letter-spacing: .15em; margin-bottom: -14px; }
 .lock h2 { font-size: 30px; }
 .lock p { font-weight: 800; font-size: 16px; color: var(--ink-soft); max-width: 28ch; }
 .lock .btn-white { max-width: 360px; }
+.lock .lock-body { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.lock .gate { margin-top: 0; }
 .gate { width: 100%; max-width: 360px; display: grid; gap: 10px; background: var(--card); border-radius: 26px; padding: 16px; box-shadow: var(--sh-m); }
 .gate b { font-size: 14px; color: var(--ink-soft); }
 .gate .ex { font-family: var(--display); font-weight: 800; font-size: 34px; }
@@ -648,9 +650,9 @@ function showLock() {
   closeLayers();
   if (document.querySelector(".lock")) return;
   var l = document.createElement("div"); l.className = "lock";
-  l.innerHTML = '<div class="zz">z z z</div><img class="owl" src="' + M("sleeping_nest") + '" alt="">' +
-    "<h2>Время занятия вышло!</h2><p>Тим ложится отдохнуть. Позови маму или папу — игра подождёт тебя на том же месте.</p>" +
-    '<button class="btn-white" type="button">Я взрослый — разрешить продолжить</button>';
+  l.innerHTML = '<button class="btn-white" type="button">Я взрослый — разрешить продолжить</button>' +
+    '<div class="lock-body"><div class="zz">z z z</div><img class="owl" src="' + M("sleeping_nest") + '" alt="">' +
+    "<h2>Время занятия вышло!</h2><p>Тим ложится отдохнуть. Позови маму или папу — игра подождёт тебя на том же месте.</p></div>";
   document.body.appendChild(l);
   play(D.say.locked);
   l.querySelector("button").addEventListener("click", function () {
