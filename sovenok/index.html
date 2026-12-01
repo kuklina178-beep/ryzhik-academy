@@ -683,9 +683,13 @@ function checkPass(tok) {
     var p = String(tok || "").split(".");
     if (p.length !== 3 || !window.crypto || !crypto.subtle || !D.accessPub) return Promise.resolve(0);
     if (TG_ID && String(TG_ID) !== p[0]) return Promise.resolve(0);  // чужой пропуск
-    return crypto.subtle.importKey("raw", b64u(D.accessPub), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
-      .then(function (k) { return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, b64u(p[2]), new TextEncoder().encode("tim1:" + p[0] + ":" + p[1])); })
-      .then(function (ok) { return ok ? +p[1] * 1000 : 0; })
+    // принимаем подпись нового ключа (accessPub2) и прежнего (accessPub): старые пропуска остаются в силе
+    var keys = [D.accessPub, D.accessPub2].filter(Boolean);
+    return Promise.all(keys.map(function (pub) {
+      return crypto.subtle.importKey("raw", b64u(pub), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
+        .then(function (k) { return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, b64u(p[2]), new TextEncoder().encode("tim1:" + p[0] + ":" + p[1])); })
+        .catch(function () { return false; });
+    })).then(function (r) { return r.some(Boolean) ? +p[1] * 1000 : 0; })
       .catch(function () { return 0; });
   } catch (e) { return Promise.resolve(0); }
 }
