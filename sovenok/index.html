@@ -431,8 +431,27 @@ document.addEventListener("pointerdown", function () {
 }, true);
 var speakBtn = null, queue = [], lead = null;
 player.addEventListener("ended", function () { if (queue.length) start(queue.shift()); });
+// Запасной голос: у части заданий нет записанного звука, у них вместо файла «tts:текст» —
+// их читает голос устройства (ru-RU). Если голоса нет, задание просто идёт без озвучки.
+var ttsId = 0;
+function sayWithDevice(text) {
+  var my = ++ttsId, next = function () { if (my === ttsId && queue.length) start(queue.shift()); };
+  try {
+    var ss = window.speechSynthesis;
+    if (!ss || !text || typeof SpeechSynthesisUtterance === "undefined") { next(); return; }
+    var u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; u.rate = 0.9;
+    var v = (ss.getVoices() || []).filter(function (x) { return /^ru/i.test(x.lang); })[0]; if (v) u.voice = v;
+    u.onend = next; u.onerror = next;
+    ss.speak(u);
+  } catch (e) { next(); }
+}
+function stopDeviceVoice() { ttsId++; try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
 function start(file) {
-  try { player.pause(); player.src = "a/" + file; var p = player.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  try {
+    player.pause(); stopDeviceVoice();
+    if (String(file).indexOf("tts:") === 0) { sayWithDevice(String(file).slice(4)); return; }
+    player.src = "a/" + file; var p = player.play(); if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
 }
 // Нажатие на кнопку: сначала звучит её название, потом отклик (похвала, подсказка).
 function withLead(file, fn) {
@@ -451,8 +470,8 @@ function play(file) {
 // Имя ребёнка звучит перед фразой: «Маша! Полетели!» (если имя есть в списке озвученных).
 function nameClip() { var n = core().name; return n && D.names ? D.names[n.trim().toLowerCase().replace(/ё/g, "е")] || null : null; }
 // Говорит ли совёнок сейчас (или ждёт очередь фраз).
-function stopVoice() { queue = []; try { player.pause(); } catch (e) {} }
-function busy() { return core().voice && (queue.length > 0 || (!player.paused && !player.ended)); }
+function stopVoice() { queue = []; stopDeviceVoice(); try { player.pause(); } catch (e) {} }
+function busy() { return core().voice && (queue.length > 0 || (!player.paused && !player.ended) || !!(window.speechSynthesis && window.speechSynthesis.speaking)); }
 // Автоматические фразы (вопрос следующего задания) не перебивают — встают в очередь.
 function playAfter(file) { if (!file || !core().voice) return; if (busy()) queue.push(file); else play(file); }
 // Выполнить, когда совёнок договорит (не раньше min мс и не позже 8 с).
